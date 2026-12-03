@@ -304,12 +304,61 @@
     // À la croix, on veut juste sortir du menu : ça ne doit pas se faire attendre.
     var MENU_FERME = 800;
 
+    // Chorégraphie d'ouverture, en trois temps : d'abord le fond blanc, puis
+    // les mots qui montent, puis le trait qui se dessine sous chacun. La
+    // fermeture rejoue l'inverse, en plus vif.
+    var panel  = $('.megamenu-innerwrapper', menu);
+    var social = $('.megamenu-wrapper', menu);
+    var groups = $$('.grid-item.text', menu);
+    function motsDe(g)   { return $$('.contact-big, .contact-big-mobile', g); }
+    function traitsDe(g) { return $$('.line-big, .line-big-mobile', g); }
+
+    // Les traits se dessinent depuis la gauche.
+    groups.forEach(function (g) {
+      traitsDe(g).forEach(function (l) { l.style.transformOrigin = 'left center'; });
+    });
+
+    var FOND_IN = 300, MOT_IN = 440, TRAIT_IN = 560, PAS = 90, DEBUT = 210;
+    var TRAIT_OUT = 260, MOT_OUT = 280, FOND_OUT = 340;
+
+    function etatCache() {
+      if (panel) set(panel, { opacity: '0' });
+      if (social) set(social, { opacity: '0', transform: 'translateY(12px)' });
+      groups.forEach(function (g) {
+        motsDe(g).forEach(function (w) { set(w, { opacity: '0', transform: 'translateY(18px)' }); });
+        traitsDe(g).forEach(function (l) { set(l, { transform: 'scaleX(0)' }); });
+      });
+    }
+    function etatOuvert() {
+      if (panel) set(panel, { opacity: '1' });
+      if (social) set(social, { opacity: '1', transform: 'translateY(0)' });
+      groups.forEach(function (g) {
+        motsDe(g).forEach(function (w) { set(w, { opacity: '1', transform: 'translateY(0)' }); });
+        traitsDe(g).forEach(function (l) { set(l, { transform: 'scaleX(1)' }); });
+      });
+    }
+
     function openMenu() {
       open = true;
       document.body.style.overflow = 'hidden';
       if (boite) boite.style.overflow = 'visible';
-      menu.style.display = 'block';
-      animate(menu, { opacity: '1' }, { duration: 100, easing: 'ease' });
+
+      // Fond transparent : seul le panneau blanc apparaît en fondu par-dessus
+      // la page, sans flash sombre derrière.
+      set(menu, { display: 'block', opacity: '1', backgroundColor: 'transparent' });
+      etatCache();
+
+      // 1) le fond blanc
+      if (panel) animate(panel, { opacity: '1' }, { duration: FOND_IN, easing: 'ease' });
+      // 2) les mots, 3) les traits — en cascade, un cran après le fond
+      if (social) animate(social, { opacity: '1', transform: 'translateY(0)' }, { duration: MOT_IN, delay: DEBUT, easing: 'outQuart' });
+      groups.forEach(function (g, i) {
+        var d = DEBUT + i * PAS;
+        motsDe(g).forEach(function (w) { animate(w, { opacity: '1', transform: 'translateY(0)' }, { duration: MOT_IN, delay: d, easing: 'outQuart' }); });
+        traitsDe(g).forEach(function (l) { animate(l, { transform: 'scaleX(1)' }, { duration: TRAIT_IN, delay: d + 130, easing: 'outQuart' }); });
+      });
+
+      // La croix
       animate(top, { transform: 'translateY(' + VERS_CENTRE + ') rotate(45deg)' }, { duration: CROIX, easing: 'outQuart' });
       animate(bot, { transform: 'translateY(-' + VERS_CENTRE + ') rotate(-45deg)' }, { duration: CROIX, easing: 'outQuart' });
       animate(mid, { opacity: '0' }, { duration: 150, easing: 'ease' });
@@ -318,21 +367,48 @@
 
     function closeMenu(fondu) {
       if (!open) return;
-      fondu = fondu || MENU_FERME;
       open = false;
       document.body.style.overflow = 'auto';
-      animate(menu, { opacity: '0' }, { duration: fondu, easing: 'ease' });
+
+      // La croix se redresse
       animate(top, { transform: 'translateY(0) rotate(0deg)' }, { duration: CROIX, easing: 'outQuart' });
       animate(bot, { transform: 'translateY(0) rotate(0deg)' }, { duration: CROIX, easing: 'outQuart' });
       animate(mid, { opacity: '1' }, { duration: 200, delay: 100, easing: 'ease' });
       trigger.setAttribute('aria-expanded', 'false');
-      // Le rognage ne revient qu'une fois les barres redressées, sinon on les
-      // verrait se faire couper en cours de route.
+
+      if (typeof fondu === 'number') {
+        // Arrivée depuis un lien du menu : le fond blanc couvre la page suivante.
+        // On efface d'abord les mots (écran encore couvert), PUIS on découvre la
+        // page en fondu lent — le fond blanc s'en va en dernier, pour qu'on ne
+        // voie pas la page transparaître trop tôt.
+        groups.forEach(function (g) {
+          motsDe(g).forEach(function (w) { animate(w, { opacity: '0', transform: 'translateY(-8px)' }, { duration: 320, easing: 'ease' }); });
+          traitsDe(g).forEach(function (l) { animate(l, { transform: 'scaleX(0)' }, { duration: 320, easing: 'ease' }); });
+        });
+        if (social) animate(social, { opacity: '0' }, { duration: 320, easing: 'ease' });
+        if (panel) animate(panel, { opacity: '0' }, { duration: fondu, delay: 300, easing: 'ease' });
+        setTimeout(function () {
+          if (open) return;
+          menu.style.display = 'none';
+          if (boite) boite.style.overflow = '';
+        }, fondu + 320);
+        return;
+      }
+
+      // Fermeture à la croix : l'inverse de l'ouverture, en plus vif. Les traits
+      // se referment et les mots s'effacent, puis le fond blanc s'en va.
+      groups.slice().reverse().forEach(function (g, i) {
+        var d = i * 60;
+        traitsDe(g).forEach(function (l) { animate(l, { transform: 'scaleX(0)' }, { duration: TRAIT_OUT, delay: d, easing: 'inOutQuart' }); });
+        motsDe(g).forEach(function (w) { animate(w, { opacity: '0', transform: 'translateY(12px)' }, { duration: MOT_OUT, delay: d, easing: 'ease' }); });
+      });
+      if (social) animate(social, { opacity: '0' }, { duration: MOT_OUT, easing: 'ease' });
+      if (panel) animate(panel, { opacity: '0' }, { duration: FOND_OUT, delay: 220, easing: 'ease' });
       setTimeout(function () {
         if (open) return;
         menu.style.display = 'none';
         if (boite) boite.style.overflow = '';
-      }, fondu);
+      }, 220 + FOND_OUT);
     }
 
     trigger.setAttribute('aria-expanded', 'false');
@@ -344,7 +420,8 @@
     // On arrive d'un lien du menu : la page a déjà changé derrière lui. On le
     // repose tel qu'il était, puis on l'efface pour découvrir la nouvelle page.
     if (ARRIVE_PAR_LE_MENU) {
-      set(menu, { display: 'block', opacity: '1' });
+      set(menu, { display: 'block', opacity: '1', backgroundColor: 'transparent' });
+      etatOuvert();
       set(top, { transform: 'translateY(' + VERS_CENTRE + ') rotate(45deg)' });
       set(bot, { transform: 'translateY(-' + VERS_CENTRE + ') rotate(-45deg)' });
       set(mid, { opacity: '0' });
