@@ -7447,3 +7447,14 @@ h6 {
 .image-121, .image-121.outil { width: 52px !important; max-width: 52px !important; margin-bottom: 0 !important; }
 @media (max-width: 767px) { .div-block-213 { column-gap: 12px; } .image-121, .image-121.outil { width: 42px !important; max-width: 42px !important; } }
 @media (max-width: 479px) { .div-block-213 { column-gap: 9px; } .image-121, .image-121.outil { width: 34px !important; max-width: 34px !important; } }
+
+/* Pas de carre bleu au clic : on retire la surbrillance tactile (le flash bleu
+   au tap sur mobile) sur tous les elements, et le contour bleu de focus quand on
+   clique a la souris sur un lien ou une image. On garde le focus clavier
+   (:focus-visible) pour que la navigation au clavier reste accessible. */
+* { -webkit-tap-highlight-color: transparent; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+img:focus:not(:focus-visible),
+.w-inline-block:focus:not(:focus-visible),
+[tabindex]:focus:not(:focus-visible) { outline: none; }
