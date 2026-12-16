@@ -96,7 +96,7 @@ PAGES={
   'accueil':  ('pages/home.html',  'accueil',  1),
   'photo':    ('pages/photo.html', 'photo',    1),
   'web':      ('pages/web.html',   'web',      1),
-  'infos':    ('pages/infos.html', 'infos',    1),
+  'infos':    ('pages/infos.html', 'services', 1),
 }
 for slug in ('ambassadeurs','casa-linear','cavadaliga','celie-yoga','kioskup','loransse-doe'):
     PAGES[f'websites/{slug}']=(f'pages/websites_{slug}.html', f'websites/{slug}', 2)
@@ -182,7 +182,10 @@ def build(name, src, outdir, depth):
     body=body.replace('https://magalicontrino.webflow.io/','/')
     body=re.sub(r'href="/websites/([\w-]+)"', lambda m: f'href="{up}websites/{m.group(1)}/"', body)
     body=re.sub(r'href="/projets-photo/([\w-]+)"', lambda m: f'href="{up}projets-photo/{m.group(1)}/"', body)
-    body=re.sub(r'href="/(photo|web|infos)"', lambda m: f'href="{up}{m.group(1)}/"', body)
+    # La rubrique « Services » a pour adresse /services/ (le fichier source
+    # s'appelle encore infos.html, et les liens d'origine pointent vers /infos).
+    _ROUTES = {'photo': 'photo', 'web': 'web', 'infos': 'services'}
+    body=re.sub(r'href="/(photo|web|infos)"', lambda m: f'href="{up}{_ROUTES[m.group(1)]}/"', body)
     # /webdesign renvoie un 404 sur le site d'origine : on pointe vers la
     # rubrique qui existe. Ecart assume, documente dans le README.
     body=body.replace('href="https://magalicontrino@hotmail.fr"', 'href="mailto:magalicontrino@hotmail.fr"')
