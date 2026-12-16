@@ -7458,3 +7458,11 @@ button:focus:not(:focus-visible),
 img:focus:not(:focus-visible),
 .w-inline-block:focus:not(:focus-visible),
 [tabindex]:focus:not(:focus-visible) { outline: none; }
+
+/* Carte « Construire un site sur mesure » (page Services) : titre reduit et sur
+   deux lignes — « Construire un site » fin, « sur mesure » en gras. Logos ranges
+   en deux rangees de 5 (voir .div-block-213 plus haut). */
+.text-block-59 { font-size: 34px !important; line-height: 1.08 !important; font-weight: 200 !important; }
+.text-block-59 .text-span-89 { font-weight: 700; font-size: 1.3em; display: inline-block; margin-top: .1em; }
+@media (max-width: 767px) { .text-block-59 { font-size: 30px !important; } }
+@media (max-width: 479px) { .text-block-59 { font-size: 26px !important; } .div-block-213 { column-gap: 7px; } .image-121, .image-121.outil { width: 30px !important; max-width: 30px !important; } }
