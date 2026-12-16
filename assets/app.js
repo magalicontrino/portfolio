@@ -656,9 +656,41 @@
      la navigation partout, sans toucher aux vraies ancres (#nav).
      --------------------------------------------------------- */
   function ancresVides() {
+    // Defilement doux vers une ancre interne : le tampon « retour en haut »
+    // vise #nav, les liens de section visent #section-... Un « href="#" » seul
+    // ne mene nulle part : on l'annule simplement, comme avant.
+    function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+    function scrollDoux(destY) {
+      var depart = window.pageYOffset;
+      var delta = destY - depart;
+      if (reduce || !delta) { window.scrollTo(0, destY); return; }
+      // Duree calee sur la distance, bornee : un geste tranquille et egal,
+      // ni trop vif sur un petit saut, ni interminable sur toute la page.
+      var duree = Math.max(650, Math.min(1150, Math.abs(delta) * 0.5));
+      var t0 = null, fini = false;
+      function pas(ts) {
+        if (fini) return;
+        if (t0 === null) t0 = ts;
+        var p = Math.min(1, (ts - t0) / duree);
+        window.scrollTo(0, depart + delta * easeInOutCubic(p));
+        if (p < 1) requestAnimationFrame(pas); else fini = true;
+      }
+      requestAnimationFrame(pas);
+      // Securite : si l'onglet passe en arriere-plan, requestAnimationFrame se
+      // fige et le defilement s'arreterait a mi-chemin. On garantit l'arrivee.
+      setTimeout(function () { if (!fini) { fini = true; window.scrollTo(0, destY); } }, duree + 400);
+    }
     document.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a[href="#"]');
-      if (a) e.preventDefault();
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (href === '#' || href === '') { e.preventDefault(); return; }
+      var cible = document.getElementById(href.slice(1));
+      if (!cible) return; // ancre inconnue : on laisse le navigateur faire
+      e.preventDefault();
+      var y = cible.getBoundingClientRect().top + window.pageYOffset;
+      scrollDoux(y);
+      if (history.replaceState) history.replaceState(null, '', href);
     }, true);
   }
 
